@@ -1,0 +1,56 @@
+name: Decompile APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  decompile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Download apktool
+        run: |
+          apktool_url="$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest \
+            | jq -er '[.assets[] | select(.name | test("^apktool_[0-9.]+\\.jar$"))][0].browser_download_url')"
+          curl -fsSL "$apktool_url" -o apktool.jar
+
+      - name: Extract APK from repository ZIP
+        run: |
+          mapfile -t archives < <(find . -maxdepth 1 -type f -name '*.zip' -print)
+          if [ "${#archives[@]}" -ne 1 ]; then
+            echo "Expected exactly one ZIP archive in the repository root; found ${#archives[@]}." >&2
+            exit 1
+          fi
+
+          mkdir extracted
+          unzip -q "${archives[0]}" -d extracted
+          mapfile -t apks < <(find extracted -type f -iname '*.apk' -print)
+          if [ "${#apks[@]}" -ne 1 ]; then
+            echo "Expected exactly one APK in the ZIP archive; found ${#apks[@]}." >&2
+            exit 1
+          fi
+          echo "APK_PATH=${apks[0]}" >> "$GITHUB_ENV"
+
+      - name: Fully decode APK with apktool
+        run: java -jar apktool.jar d -f -o decompiled "$APK_PATH"
+
+      - name: Upload decoded output
+        uses: actions/upload-artifact@v4
+        with:
+          name: apktool-decompiled
+          path: decompiled/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
