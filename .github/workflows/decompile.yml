@@ -23,7 +23,6 @@ jobs:
       - name: Download apktool
         run: |
           apktool_url="$(curl -fsSL https://api.github.com/repos/iBotPeaches/Apktool/releases/latest \
-
             | jq -er '[.assets[] | select(.name | test("^apktool_[0-9.]+\\.jar$"))][0].browser_download_url')"
           curl -fsSL "$apktool_url" -o apktool.jar
 
