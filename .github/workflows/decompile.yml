@@ -44,7 +44,7 @@ jobs:
           echo "APK_PATH=${apks[0]}" >> "$GITHUB_ENV"
 
       - name: Fully decode APK with apktool
-        run: java -jar apktool.jar d -f -o decompiled "$APK_PATH"
+        run: java -jar apktool.jar d --no-src -f -o decompiled "$APK_PATH"
 
       - name: Upload decoded output
         uses: actions/upload-artifact@v4
